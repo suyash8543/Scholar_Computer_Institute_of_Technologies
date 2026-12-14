@@ -24,7 +24,9 @@ static string ResolvePostgresConnectionString(IConfiguration configuration)
         var uri = new Uri(raw);
         var userInfo = uri.UserInfo.Split(':', 2);
         var host = uri.Host;
-        var isLocal = host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host == "127.0.0.1";
+        var isInternalOrLocal = host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+            || host == "127.0.0.1"
+            || !host.Contains('.');
 
         var npgsqlBuilder = new NpgsqlConnectionStringBuilder
         {
@@ -33,7 +35,7 @@ static string ResolvePostgresConnectionString(IConfiguration configuration)
             Database = uri.AbsolutePath.TrimStart('/'),
             Username = userInfo.Length > 0 ? Uri.UnescapeDataString(userInfo[0]) : string.Empty,
             Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty,
-            SslMode = isLocal ? SslMode.Prefer : SslMode.Require
+            SslMode = isInternalOrLocal ? SslMode.Prefer : SslMode.Require
         };
 
         return npgsqlBuilder.ConnectionString;
