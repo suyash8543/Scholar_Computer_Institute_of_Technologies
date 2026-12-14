@@ -24,10 +24,18 @@ function Home() {
     const fetchScholarshipLink = async () => {
         try {
             const res = await api.get("/settings/testlink");
-            setScholarshipLink(res.data.value);
+            setScholarshipLink((res.data?.value || "").trim());
         } catch (err) {
             console.log(err);
         }
+    };
+
+    const normalizeExternalUrl = (url) => {
+        const trimmed = url.trim();
+        if (/^https?:\/\//i.test(trimmed)) {
+            return trimmed;
+        }
+        return `https://${trimmed}`;
     };
 
     return (
@@ -85,7 +93,7 @@ function Home() {
                             onClick={() => {
                                 console.log("Scholarship Link:", scholarshipLink);
                                 if (scholarshipLink && scholarshipLink.trim() !== "") {
-                                    window.open(scholarshipLink, "_blank");
+                                    window.open(normalizeExternalUrl(scholarshipLink), "_blank", "noopener,noreferrer");
                                 } else {
                                     alert("Scholarship test is not available yet.");
                                 }

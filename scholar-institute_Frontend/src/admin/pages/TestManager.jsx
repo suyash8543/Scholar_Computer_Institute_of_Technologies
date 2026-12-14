@@ -25,16 +25,20 @@ export default function TestManager() {
     };
 
     const handleSave = async () => {
+        const trimmedLink = testLink.trim();
+
         try {
-            await api.post("/settings/testlink", {
+            const res = await api.post("/settings/testlink", {
                 key: "test_link",
-                value: testLink
+                value: trimmedLink
             });
 
+            setTestLink(res.data?.value ?? trimmedLink);
             alert("Test Link Updated Successfully!");
         } catch (err) {
             console.error(err);
-            alert("Unable to save test link.");
+            const serverError = err.response?.data?.error;
+            alert(serverError ? `Unable to save test link: ${serverError}` : "Unable to save test link.");
         }
     };
 

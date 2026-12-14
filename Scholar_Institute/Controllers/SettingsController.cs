@@ -37,24 +37,32 @@ namespace Scholar_Institute.Controllers
         [HttpPost("testlink")]
         public async Task<IActionResult> SaveTestLink([FromBody] Setting model)
         {
+            var trimmedValue = (model?.Value ?? string.Empty).Trim();
+
             var setting = await _context.Settings
                 .FirstOrDefaultAsync(x => x.Key == "test_link");
 
             if (setting == null)
             {
-                model.Key = "test_link";
-                _context.Settings.Add(model);
+                setting = new Setting
+                {
+                    Key = "test_link",
+                    Value = trimmedValue
+                };
+                _context.Settings.Add(setting);
             }
             else
             {
-                setting.Value = model.Value;
+                setting.Value = trimmedValue;
             }
 
             await _context.SaveChangesAsync();
 
             return Ok(new
             {
-                message = "Test link updated successfully."
+                message = "Test link updated successfully.",
+                key = setting.Key,
+                value = setting.Value
             });
         }
     }

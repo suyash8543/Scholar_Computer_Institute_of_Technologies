@@ -1,14 +1,51 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using Scholar_Institute.Data;
 
 var builder = WebApplication.CreateBuilder(args);
 
+static string ResolvePostgresConnectionString(IConfiguration configuration)
+{
+    var raw = Environment.GetEnvironmentVariable("DATABASE_URL");
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        raw = configuration.GetConnectionString("DefaultConnection");
+    }
+
+    if (string.IsNullOrWhiteSpace(raw))
+    {
+        return string.Empty;
+    }
+
+    if (raw.StartsWith("postgres://", StringComparison.OrdinalIgnoreCase) ||
+        raw.StartsWith("postgresql://", StringComparison.OrdinalIgnoreCase))
+    {
+        var uri = new Uri(raw);
+        var userInfo = uri.UserInfo.Split(':', 2);
+        var host = uri.Host;
+        var isLocal = host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host == "127.0.0.1";
+
+        var npgsqlBuilder = new NpgsqlConnectionStringBuilder
+        {
+            Host = host,
+            Port = uri.Port > 0 ? uri.Port : 5432,
+            Database = uri.AbsolutePath.TrimStart('/'),
+            Username = userInfo.Length > 0 ? Uri.UnescapeDataString(userInfo[0]) : string.Empty,
+            Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : string.Empty,
+            SslMode = isLocal ? SslMode.Prefer : SslMode.Require
+        };
+
+        return npgsqlBuilder.ConnectionString;
+    }
+
+    return raw;
+}
+
 // Database
+var connectionString = ResolvePostgresConnectionString(builder.Configuration);
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(
-        builder.Configuration.GetConnectionString("DefaultConnection")
-    ));
+    options.UseNpgsql(connectionString));
 
 // Controllers
 builder.Services.AddControllers();
@@ -29,6 +66,21 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+// Ensure database schema exists when a valid Postgres database is connected
+using (var scope = app.Services.CreateScope())
+{
+    var logger = scope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("StartupMigration");
+    try
+    {
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.MigrateAsync();
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Database migration failed at startup. Verify DATABASE_URL or ConnectionStrings:DefaultConnection.");
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {
@@ -70,6 +122,22 @@ app.Use(async (context, next) =>
 //app.UseHttpsRedirection();
 
 app.UseAuthorization();
+
+app.MapGet("/api/health", async (AppDbContext db) =>
+{
+    try
+    {
+        await db.Database.OpenConnectionAsync();
+        await db.Database.CloseConnectionAsync();
+        return Results.Ok(new { status = "ok", database = "connected" });
+    }
+    catch (Exception ex)
+    {
+        return Results.Json(
+            new { status = "error", database = "disconnected", detail = ex.Message },
+            statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
 app.MapControllers();
 
