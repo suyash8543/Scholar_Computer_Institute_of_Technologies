@@ -44,6 +44,29 @@ if (!string.IsNullOrEmpty(port))
 
 app.UseCors("AllowReact");
 
+// Keep CORS headers intact when unhandled exceptions (e.g. DB errors) occur
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next();
+    }
+    catch (Exception ex)
+    {
+        var logger = context.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("GlobalExceptionHandler");
+        logger.LogError(ex, "Unhandled exception processing {Method} {Path}", context.Request.Method, context.Request.Path);
+
+        if (!context.Response.HasStarted)
+        {
+            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            await context.Response.WriteAsJsonAsync(new
+            {
+                error = "Internal server error. Please check server logs and database connectivity."
+            });
+        }
+    }
+});
+
 //app.UseHttpsRedirection();
 
 app.UseAuthorization();
