@@ -93,6 +93,8 @@ body{
     margin-left:250px;
     min-height:100vh;
     padding:30px;
+    background:#f5f7fb;
+    color:#0b1f52;
     transition:margin-left .3s ease;
     box-sizing:border-box;
 }
