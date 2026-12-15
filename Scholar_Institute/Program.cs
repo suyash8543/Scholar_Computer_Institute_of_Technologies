@@ -47,7 +47,11 @@ static string ResolvePostgresConnectionString(IConfiguration configuration)
 // Database
 var connectionString = ResolvePostgresConnectionString(builder.Configuration);
 builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(connectionString));
+    options.UseNpgsql(connectionString, npgsqlOptions =>
+        npgsqlOptions.EnableRetryOnFailure(
+            maxRetryCount: 3,
+            maxRetryDelay: TimeSpan.FromSeconds(5),
+            errorCodesToAdd: null)));
 
 // Controllers
 builder.Services.AddControllers();

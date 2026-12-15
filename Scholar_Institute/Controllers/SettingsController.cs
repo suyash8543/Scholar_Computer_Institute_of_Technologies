@@ -17,9 +17,11 @@ namespace Scholar_Institute.Controllers
         }
 
         [HttpGet("testlink")]
+        [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
         public async Task<IActionResult> GetTestLink()
         {
             var setting = await _context.Settings
+                .AsNoTracking()
                 .FirstOrDefaultAsync(x => x.Key == "test_link");
 
             if (setting == null)

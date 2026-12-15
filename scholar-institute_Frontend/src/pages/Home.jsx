@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 
 import Navbar from "../components/common/Navbar";
 import Footer from "../components/common/Footer";
@@ -16,19 +16,50 @@ function Home() {
     const [showPopup, setShowPopup] = useState(true);
 
     const [scholarshipLink, setScholarshipLink] = useState("");
+    const [linkLoading, setLinkLoading] = useState(true);
+    const [linkError, setLinkError] = useState(false);
+    const isMountedRef = useRef(true);
 
-    useEffect(() => {
-        fetchScholarshipLink();
+    const fetchScholarshipLink = useCallback(async (signal) => {
+        setLinkLoading(true);
+        setLinkError(false);
+
+        const maxAttempts = 3;
+        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                const res = await api.get("/settings/testlink", { signal });
+                if (!isMountedRef.current || signal?.aborted) return;
+
+                setScholarshipLink((res.data?.value || "").trim());
+                setLinkLoading(false);
+                return;
+            } catch (err) {
+                if (signal?.aborted || err.name === "CanceledError" || err.code === "ERR_CANCELED") {
+                    return;
+                }
+                console.log(`Scholarship link fetch attempt ${attempt} failed:`, err);
+
+                if (attempt < maxAttempts) {
+                    await new Promise((resolve) => setTimeout(resolve, 1500));
+                    if (!isMountedRef.current || signal?.aborted) return;
+                } else if (isMountedRef.current) {
+                    setLinkError(true);
+                    setLinkLoading(false);
+                }
+            }
+        }
     }, []);
 
-    const fetchScholarshipLink = async () => {
-        try {
-            const res = await api.get("/settings/testlink");
-            setScholarshipLink((res.data?.value || "").trim());
-        } catch (err) {
-            console.log(err);
-        }
-    };
+    useEffect(() => {
+        isMountedRef.current = true;
+        const controller = new AbortController();
+        fetchScholarshipLink(controller.signal);
+
+        return () => {
+            isMountedRef.current = false;
+            controller.abort();
+        };
+    }, [fetchScholarshipLink]);
 
     const normalizeExternalUrl = (url) => {
         const trimmed = url.trim();
@@ -90,7 +121,15 @@ function Home() {
 
                         <button
                             className="apply-btn"
+                            disabled={linkLoading}
                             onClick={() => {
+                                if (linkLoading) return;
+
+                                if (linkError && !scholarshipLink) {
+                                    fetchScholarshipLink();
+                                    return;
+                                }
+
                                 console.log("Scholarship Link:", scholarshipLink);
                                 if (scholarshipLink && scholarshipLink.trim() !== "") {
                                     window.open(normalizeExternalUrl(scholarshipLink), "_blank", "noopener,noreferrer");
@@ -99,7 +138,11 @@ function Home() {
                                 }
                             }}
                         >
-                            Apply Now
+                            {linkLoading
+                                ? "Loading Link..."
+                                : linkError && !scholarshipLink
+                                    ? "Retry Loading Link"
+                                    : "Apply Now"}
                         </button>
 
                     </div>
