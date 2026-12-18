@@ -2406,46 +2406,86 @@ html,body {
    SMALL MOBILE (480px)
 ========================= */
 
+
+/* Mobile Responsive Scholarship Popup */
 @media (max-width: 480px) {
 
+  * {
+    box-sizing: border-box;
+  }
+
   .scholarship-popup {
-    padding: 25px 15px;
-    border-radius: 20px;
+    width: calc(100% - 24px);
+    max-width: 380px;
+    max-height: calc(100dvh - 24px);
+    height: auto;
+    padding: 16px 14px;
+    border-radius: 18px;
+    overflow: hidden;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 8px;
   }
 
   .popup-badge {
-    font-size: 13px;
-    padding: 8px 18px;
+    font-size: 11px;
+    padding: 6px 13px;
+    margin-bottom: 2px;
   }
 
   .scholarship-popup h2 {
-    font-size: 28px;
+    font-size: clamp(21px, 6vw, 26px);
+    line-height: 1.2;
+    margin: 8px 0;
   }
 
   .scholarship-popup p {
-    font-size: 14px;
+    font-size: 12px;
+    line-height: 1.4;
+    margin: 4px 0 10px;
+  }
+
+  /* Compact scholarship cards */
+  .mark-card {
+    padding: 10px 12px;
+    min-height: auto;
+    height: auto;
+    border-radius: 15px;
+    margin: 0 0 7px;
   }
 
   .mark-card h3 {
-    font-size: 24px;
+    font-size: 21px;
+    line-height: 1.2;
+    margin: 0 0 3px;
   }
 
   .mark-card p {
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.2;
+    margin: 0;
   }
 
+  /* Apply button always visible */
   .apply-btn {
-    font-size: 16px;
-    padding: 14px;
+    width: 100%;
+    font-size: 15px;
+    padding: 12px;
+    min-height: 44px;
+    margin-top: 5px;
+    flex-shrink: 0;
   }
 
   .popup-close {
-    top: 12px;
-    right: 12px;
-    width: 35px;
-    height: 35px;
-    font-size: 16px;
+    top: 9px;
+    right: 9px;
+    width: 30px;
+    height: 30px;
+    font-size: 15px;
   }
+
 }
 
 .popup-overlay {
